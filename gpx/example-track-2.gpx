@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="ChatGPT" xmlns="http://www.topografix.com/GPX/1/1"
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:schemaLocation="http://www.topografix.com/GPX/1/1
+                         http://www.topografix.com/GPX/1/1/gpx.xsd">
+  <metadata>
+    <name>Example UK Drive GPX: Land's End to Plymouth</name>
+    <desc>Sample GPX with waypoints, a simplified route, and a time stamped track.</desc>
+    <time>2025-07-02T09:00:00Z</time>
+    <author><name>Steven</name></author>
+  </metadata>
+  <wpt lat="50.066300" lon="-5.714800">
+    <ele>122</ele>
+    <name>Start: Land's End</name>
+  </wpt>
+  <wpt lat="50.118000" lon="-5.537000">
+    <ele>6</ele>
+    <name>Penzance</name>
+  </wpt>
+  <wpt lat="50.101000" lon="-5.273000">
+    <ele>31</ele>
+    <name>Helston</name>
+  </wpt>
+  <wpt lat="50.263000" lon="-5.051000">
+    <ele>20</ele>
+    <name>Truro</name>
+  </wpt>
+  <wpt lat="50.338400" lon="-4.795200">
+    <ele>120</ele>
+    <name>St Austell</name>
+  </wpt>
+  <wpt lat="50.471000" lon="-4.724000">
+    <ele>82</ele>
+    <name>Bodmin</name>
+  </wpt>
+  <wpt lat="50.454000" lon="-4.466000">
+    <ele>130</ele>
+    <name>Liskeard</name>
+  </wpt>
+  <wpt lat="50.409000" lon="-4.209000">
+    <ele>35</ele>
+    <name>Saltash</name>
+  </wpt>
+  <wpt lat="50.375500" lon="-4.142700">
+    <ele>15</ele>
+    <name>Finish: Plymouth City Centre</name>
+  </wpt>
+  <rte>
+    <name>Planned Route: Land's End to Plymouth</name>
+    <rtept lat="50.066300" lon="-5.714800">
+      <ele>122</ele>
+    </rtept>
+    <rtept lat="50.118000" lon="-5.537000">
+      <ele>6</ele>
+    </rtept>
+    <rtept lat="50.263000" lon="-5.051000">
+      <ele>20</ele>
+    </rtept>
+    <rtept lat="50.338400" lon="-4.795200">
+      <ele>120</ele>
+    </rtept>
+    <rtept lat="50.454000" lon="-4.466000">
+      <ele>130</ele>
+    </rtept>
+    <rtept lat="50.409000" lon="-4.209000">
+      <ele>35</ele>
+    </rtept>
+    <rtept lat="50.375500" lon="-4.142700">
+      <ele>15</ele>
+    </rtept>
+  </rte>
+  <trk>
+    <name>Recorded Track: Land's End to Plymouth</name>
+    <trkseg>
+      <trkpt lat="50.066300" lon="-5.714800">
+        <ele>122</ele>
+        <time>2025-07-02T09:00:00Z</time>
+      </trkpt>
+      <trkpt lat="50.085500" lon="-5.658400">
+        <ele>95</ele>
+        <time>2025-07-02T09:05:00Z</time>
+      </trkpt>
+      <trkpt lat="50.102300" lon="-5.606900">
+        <ele>70</ele>
+        <time>2025-07-02T09:10:00Z</time>
+      </trkpt>
+      <trkpt lat="50.115400" lon="-5.566800">
+        <ele>40</ele>
+        <time>2025-07-02T09:15:00Z</time>
+      </trkpt>
+      <trkpt lat="50.118000" lon="-5.537000">
+        <ele>6</ele>
+        <time>2025-07-02T09:20:00Z</time>
+      </trkpt>
+      <trkpt lat="50.118900" lon="-5.503800">
+        <ele>10</ele>
+        <time>2025-07-02T09:25:00Z</time>
+      </trkpt>
+      <trkpt lat="50.115300" lon="-5.455900">
+        <ele>22</ele>
+        <time>2025-07-02T09:30:00Z</time>
+      </trkpt>
+      <trkpt lat="50.109800" lon="-5.400500">
+        <ele>35</ele>
+        <time>2025-07-02T09:35:00Z</time>
+      </trkpt>
+      <trkpt lat="50.106200" lon="-5.336000">
+        <ele>40</ele>
+        <time>2025-07-02T09:40:00Z</time>
+      </trkpt>
+      <trkpt lat="50.101000" lon="-5.273000">
+        <ele>31</ele>
+        <time>2025-07-02T09:45:00Z</time>
+      </trkpt>
+      <trkpt lat="50.113500" lon="-5.230500">
+        <ele>45</ele>
+        <time>2025-07-02T09:50:00Z</time>
+      </trkpt>
+      <trkpt lat="50.142500" lon="-5.174000">
+        <ele>60</ele>
+        <time>2025-07-02T09:55:00Z</time>
+      </trkpt>
+      <trkpt lat="50.179000" lon="-5.122500">
+        <ele>70</ele>
+        <time>2025-07-02T10:00:00Z</time>
+      </trkpt>
+      <trkpt lat="50.215000" lon="-5.090000">
+        <ele>55</ele>
+        <time>2025-07-02T10:05:00Z</time>
+      </trkpt>
+      <trkpt lat="50.245500" lon="-5.067000">
+        <ele>40</ele>
+        <time>2025-07-02T10:10:00Z</time>
+      </trkpt>
+      <trkpt lat="50.263000" lon="-5.051000">
+        <ele>20</ele>
+        <time>2025-07-02T10:15:00Z</time>
+      </trkpt>
+      <trkpt lat="50.281500" lon="-5.016000">
+        <ele>55</ele>
+        <time>2025-07-02T10:20:00Z</time>
+      </trkpt>
+      <trkpt lat="50.300500" lon="-4.962000">
+        <ele>95</ele>
+        <time>2025-07-02T10:25:00Z</time>
+      </trkpt>
+      <trkpt lat="50.318000" lon="-4.907000">
+        <ele>110</ele>
+        <time>2025-07-02T10:30:00Z</time>
+      </trkpt>
+      <trkpt lat="50.332000" lon="-4.852000">
+        <ele>125</ele>
+        <time>2025-07-02T10:35:00Z</time>
+      </trkpt>
+      <trkpt lat="50.338400" lon="-4.795200">
+        <ele>120</ele>
+        <time>2025-07-02T10:40:00Z</time>
+      </trkpt>
+      <trkpt lat="50.364500" lon="-4.770000">
+        <ele>150</ele>
+        <time>2025-07-02T10:45:00Z</time>
+      </trkpt>
+      <trkpt lat="50.401000" lon="-4.748000">
+        <ele>175</ele>
+        <time>2025-07-02T10:50:00Z</time>
+      </trkpt>
+      <trkpt lat="50.436500" lon="-4.736500">
+        <ele>160</ele>
+        <time>2025-07-02T10:55:00Z</time>
+      </trkpt>
+      <trkpt lat="50.471000" lon="-4.724000">
+        <ele>82</ele>
+        <time>2025-07-02T11:00:00Z</time>
+      </trkpt>
+      <trkpt lat="50.468500" lon="-4.665000">
+        <ele>140</ele>
+        <time>2025-07-02T11:05:00Z</time>
+      </trkpt>
+      <trkpt lat="50.459000" lon="-4.595000">
+        <ele>155</ele>
+        <time>2025-07-02T11:10:00Z</time>
+      </trkpt>
+      <trkpt lat="50.453000" lon="-4.520000">
+        <ele>170</ele>
+        <time>2025-07-02T11:15:00Z</time>
+      </trkpt>
+      <trkpt lat="50.454000" lon="-4.466000">
+        <ele>130</ele>
+        <time>2025-07-02T11:20:00Z</time>
+      </trkpt>
+      <trkpt lat="50.443000" lon="-4.396000">
+        <ele>140</ele>
+        <time>2025-07-02T11:25:00Z</time>
+      </trkpt>
+      <trkpt lat="50.430000" lon="-4.332000">
+        <ele>120</ele>
+        <time>2025-07-02T11:30:00Z</time>
+      </trkpt>
+      <trkpt lat="50.418500" lon="-4.271000">
+        <ele>95</ele>
+        <time>2025-07-02T11:35:00Z</time>
+      </trkpt>
+      <trkpt lat="50.409000" lon="-4.209000">
+        <ele>35</ele>
+        <time>2025-07-02T11:40:00Z</time>
+      </trkpt>
+      <trkpt lat="50.403000" lon="-4.179000">
+        <ele>30</ele>
+        <time>2025-07-02T11:45:00Z</time>
+      </trkpt>
+      <trkpt lat="50.392000" lon="-4.164000">
+        <ele>28</ele>
+        <time>2025-07-02T11:50:00Z</time>
+      </trkpt>
+      <trkpt lat="50.382000" lon="-4.153000">
+        <ele>22</ele>
+        <time>2025-07-02T11:55:00Z</time>
+      </trkpt>
+      <trkpt lat="50.375500" lon="-4.142700">
+        <ele>15</ele>
+        <time>2025-07-02T12:00:00Z</time>
+      </trkpt>
+    </trkseg>
+  </trk>
+</gpx>

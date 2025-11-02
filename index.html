@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GPX Travel Map</title>
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <!-- Leaflet Heatmap CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.css" />
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <div class="header-content">
+                <div class="header-left">
+                    <h1>My Travel History</h1>
+                    <div class="stats" id="stats">
+                        <span id="trackCount">Loading tracks...</span>
+                    </div>
+                </div>
+                <button id="menuToggle" class="menu-toggle">
+                    <span class="menu-icon">☰</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Control Panel -->
+        <div class="controls-wrapper">
+            <div class="controls collapsed" id="controls">
+                <!-- View Toggle -->
+                <div class="control-group">
+                    <label>View Mode:</label>
+                    <div class="button-group">
+                        <button id="pathView" class="btn active">Paths</button>
+                        <button id="heatmapView" class="btn">Heatmap</button>
+                    </div>
+                </div>
+
+                <!-- Map Style Toggle -->
+                <div class="control-group">
+                    <label>Map Style:</label>
+                    <div class="button-group">
+                        <button class="btn map-style-btn active" data-style="standard">Standard</button>
+                        <button class="btn map-style-btn" data-style="bw">Monochrome</button>
+                        <button class="btn map-style-btn" data-style="satellite">Satellite</button>
+                    </div>
+                </div>
+
+                <!-- Location Presets -->
+                <div class="control-group">
+                    <label>Quick Zoom:</label>
+                    <div class="button-group">
+                        <button class="btn location-btn" data-location="world">World</button>
+                        <button class="btn location-btn" data-location="europe">Europe</button>
+                        <button class="btn location-btn" data-location="uk">UK</button>
+                        <button class="btn location-btn" data-location="england">England</button>
+                        <button class="btn location-btn" data-location="scotland">Scotland</button>
+                        <button class="btn location-btn" data-location="wales">Wales</button>
+                        <button class="btn location-btn" data-location="cornwall">Cornwall</button>
+                    </div>
+                </div>
+
+                <!-- Track Visibility -->
+                <div class="control-group">
+                    <label>
+                        <input type="checkbox" id="toggleTracks" checked>
+                        Show All Tracks
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Map Container -->
+        <div id="map"></div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Leaflet Heatmap Plugin -->
+    <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+
+    <!-- Custom JS -->
+    <script src="js/app.js"></script>
+</body>
+</html>

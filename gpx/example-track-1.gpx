@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="ChatGPT" xmlns="http://www.topografix.com/GPX/1/1" 
+     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+     xsi:schemaLocation="http://www.topografix.com/GPX/1/1 
+                         http://www.topografix.com/GPX/1/1/gpx.xsd">
+  <metadata>
+    <name>Example UK Trip GPX: St Austell to Mevagissey</name>
+    <desc>Sample GPX with waypoints, a route, and a track for testing GPS devices and apps.</desc>
+    <time>2025-07-01T09:30:00Z</time>
+    <author><name>Steven</name></author>
+  </metadata>
+  <wpt lat="50.338400" lon="-4.795200">
+    <ele>120</ele>
+    <name>Start: St Austell Town Centre</name>
+  </wpt>
+  <wpt lat="50.300900" lon="-4.781700">
+    <ele>8</ele>
+    <name>Viewpoint: Pentewan Sands</name>
+  </wpt>
+  <wpt lat="50.270900" lon="-4.788700">
+    <ele>5</ele>
+    <name>Cafe Stop: Mevagissey</name>
+  </wpt>
+  <rte>
+    <name>Planned Route: St Austell to Mevagissey</name>
+    <rtept lat="50.338400" lon="-4.795200">
+      <ele>120</ele>
+    </rtept>
+    <rtept lat="50.304200" lon="-4.781400">
+      <ele>40</ele>
+    </rtept>
+    <rtept lat="50.301400" lon="-4.781800">
+      <ele>15</ele>
+    </rtept>
+    <rtept lat="50.270900" lon="-4.788700">
+      <ele>5</ele>
+    </rtept>
+  </rte>
+  <trk>
+    <name>Recorded Track: St Austell to Mevagissey</name>
+    <trkseg>
+      <trkpt lat="50.338400" lon="-4.795200">
+        <ele>120</ele>
+        <time>2025-07-01T09:30:00Z</time>
+      </trkpt>
+      <trkpt lat="50.336900" lon="-4.793100">
+        <ele>118</ele>
+        <time>2025-07-01T09:32:00Z</time>
+      </trkpt>
+      <trkpt lat="50.333900" lon="-4.789200">
+        <ele>110</ele>
+        <time>2025-07-01T09:34:00Z</time>
+      </trkpt>
+      <trkpt lat="50.330700" lon="-4.785200">
+        <ele>100</ele>
+        <time>2025-07-01T09:36:00Z</time>
+      </trkpt>
+      <trkpt lat="50.327700" lon="-4.782000">
+        <ele>95</ele>
+        <time>2025-07-01T09:38:00Z</time>
+      </trkpt>
+      <trkpt lat="50.324800" lon="-4.779600">
+        <ele>90</ele>
+        <time>2025-07-01T09:40:00Z</time>
+      </trkpt>
+      <trkpt lat="50.321800" lon="-4.778200">
+        <ele>85</ele>
+        <time>2025-07-01T09:42:00Z</time>
+      </trkpt>
+      <trkpt lat="50.318700" lon="-4.777600">
+        <ele>80</ele>
+        <time>2025-07-01T09:44:00Z</time>
+      </trkpt>
+      <trkpt lat="50.315600" lon="-4.778100">
+        <ele>75</ele>
+        <time>2025-07-01T09:46:00Z</time>
+      </trkpt>
+      <trkpt lat="50.312800" lon="-4.779400">
+        <ele>70</ele>
+        <time>2025-07-01T09:48:00Z</time>
+      </trkpt>
+      <trkpt lat="50.309900" lon="-4.780600">
+        <ele>60</ele>
+        <time>2025-07-01T09:50:00Z</time>
+      </trkpt>
+      <trkpt lat="50.307100" lon="-4.781000">
+        <ele>55</ele>
+        <time>2025-07-01T09:52:00Z</time>
+      </trkpt>
+      <trkpt lat="50.304200" lon="-4.781400">
+        <ele>40</ele>
+        <time>2025-07-01T09:54:00Z</time>
+      </trkpt>
+      <trkpt lat="50.301400" lon="-4.781800">
+        <ele>15</ele>
+        <time>2025-07-01T09:56:00Z</time>
+      </trkpt>
+      <trkpt lat="50.298900" lon="-4.783700">
+        <ele>25</ele>
+        <time>2025-07-01T09:58:00Z</time>
+      </trkpt>
+      <trkpt lat="50.296200" lon="-4.786400">
+        <ele>35</ele>
+        <time>2025-07-01T10:00:00Z</time>
+      </trkpt>
+      <trkpt lat="50.293700" lon="-4.788100">
+        <ele>45</ele>
+        <time>2025-07-01T10:02:00Z</time>
+      </trkpt>
+      <trkpt lat="50.291000" lon="-4.789100">
+        <ele>50</ele>
+        <time>2025-07-01T10:04:00Z</time>
+      </trkpt>
+      <trkpt lat="50.288200" lon="-4.789500">
+        <ele>45</ele>
+        <time>2025-07-01T10:06:00Z</time>
+      </trkpt>
+      <trkpt lat="50.285400" lon="-4.789800">
+        <ele>35</ele>
+        <time>2025-07-01T10:08:00Z</time>
+      </trkpt>
+      <trkpt lat="50.282700" lon="-4.789600">
+        <ele>25</ele>
+        <time>2025-07-01T10:10:00Z</time>
+      </trkpt>
+      <trkpt lat="50.279900" lon="-4.789300">
+        <ele>20</ele>
+        <time>2025-07-01T10:12:00Z</time>
+      </trkpt>
+      <trkpt lat="50.276900" lon="-4.789000">
+        <ele>12</ele>
+        <time>2025-07-01T10:14:00Z</time>
+      </trkpt>
+      <trkpt lat="50.274000" lon="-4.788800">
+        <ele>8</ele>
+        <time>2025-07-01T10:16:00Z</time>
+      </trkpt>
+      <trkpt lat="50.271800" lon="-4.788700">
+        <ele>6</ele>
+        <time>2025-07-01T10:18:00Z</time>
+      </trkpt>
+      <trkpt lat="50.270900" lon="-4.788700">
+        <ele>5</ele>
+        <time>2025-07-01T10:20:00Z</time>
+      </trkpt>
+    </trkseg>
+  </trk>
+</gpx>
