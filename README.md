@@ -1,188 +1,124 @@
 # GPX Travel Map
 
-A beautiful, interactive web application to visualize your GPX location history on a map. Perfect for tracking your travels across Cornwall, the UK, Europe, and the world!
+A local-first web app to visualize GPX tracks, routes, and waypoints on an interactive map. Paths, optional heatmap, per-track toggles, and a year filter (when timestamps exist in the GPX) all run in your browser.
 
 ## Features
 
-- **Dual Visualization Modes**
-  - Path View: See individual tracks as colored lines
-  - Heatmap View: See density of visited locations
+- **Paths and heatmap** — Switch between polylines and a density heatmap (heatmap respects the same visibility and year filters as paths).
+- **Waypoints** — `<wpt>` entries appear as circle markers with name and elevation when present.
+- **Track sidebar** — Per-file visibility, color swatch, approximate length, and time span (from GPX `<time>` when available).
+- **Year filter** — Dropdown populated from timestamps on track points; use **All years** to clear the filter.
+- **Summary line** — Total distance across loaded tracks and overall time span when times are present.
+- **Large files** — Over 50,000 points triggers an on-screen notice; polylines are decimated for display while keeping endpoints.
+- **Robust loading** — HTTP errors, invalid XML, and missing files are reported in the header stats line.
+- **Quick zoom** — Presets for world, Europe, UK, nations, and Cornwall.
+- **Map styles** — Standard OSM, CARTO light, and Esri satellite (network required for tiles).
+- **CDN safety** — Leaflet and Leaflet.heat are loaded with Subresource Integrity (`integrity` + `crossorigin`).
 
-- **Quick Zoom Presets**
-  - World, Europe, UK, England, Scotland, Wales, Cornwall
-  - Smooth animated transitions
+## Requirements
 
-- **Interactive Map**
-  - Click on tracks to see details
-  - Zoom and pan freely
-  - Scale indicator
+- A **local HTTP server** (browsers block `fetch()` for `gpx/` from `file://`). The app shows a banner if opened as a file URL.
+- **Node 18+** if you run tests (`npm test`).
 
-- **Automatic GPX Loading**
-  - Place your GPX files in the `gpx/` folder
-  - Files load automatically when you open the app
+## Quick start
 
-## Setup Instructions
+1. Add `.gpx` files under `gpx/` and list them in `gpx/manifest.json`.
+2. Serve the project root over HTTP, then open the site in a browser.
 
-### 1. Add Your GPX Files
+### npm (recommended)
 
-1. Export your location history as GPX files (from Google Timeline, Strava, Garmin, etc.)
-2. Place all your `.gpx` files in the `gpx/` folder
-3. Update the `gpx/manifest.json` file with your filenames
-
-Example `gpx/manifest.json`:
-```json
-{
-  "files": [
-    "2023-holiday-france.gpx",
-    "2024-cornwall-walks.gpx",
-    "london-trip.gpx"
-  ]
-}
-```
-
-### 2. Exporting GPX from Google Location History
-
-If you have Google Location History:
-
-1. Go to [Google Takeout](https://takeout.google.com/)
-2. Deselect all, then select only "Location History"
-3. Choose "JSON" format (you'll convert this to GPX)
-4. Download your archive
-
-To convert JSON to GPX:
-- Use [Google Location History Converter](https://locationhistoryformat.com/)
-- Or use command-line tools like `gpsbabel`
-
-### 3. Running the Application
-
-**Option A: Using a Local Server (Recommended)**
-
-You need a local web server because browsers block file:// access to local files.
-
-Using Python (if installed):
 ```bash
-# Python 3
-python -m http.server 8000
-
-# Python 2
-python -m SimpleHTTPServer 8000
+npm install
+npm start
 ```
 
-Using Node.js (if installed):
+Then open [http://localhost:8000](http://localhost:8000).
+
+### Python
+
 ```bash
-npx http-server -p 8000
+python3 -m http.server 8000
 ```
 
-Using PHP (if installed):
+### Tests
+
 ```bash
-php -S localhost:8000
+npm test
 ```
 
-Then open your browser to: `http://localhost:8000`
+Runs Node’s built-in test runner against `js/gpx.js` (parsing, distance, simplification helpers) using `jsdom` for `DOMParser`.
 
-**Option B: Using Live Server (VS Code)**
+## GitHub Pages
 
-1. Install the "Live Server" extension in VS Code
-2. Right-click on `index.html`
-3. Select "Open with Live Server"
+A workflow is included at `.github/workflows/pages.yml` that publishes the repository root as a static site.
 
-### 4. Using the Application
+1. In the repo **Settings → Pages**, set **Source** to **GitHub Actions** (not “Deploy from a branch” for this workflow).
+2. Push to `main` or `master`. The site will include the sample `gpx/` files from this repo; replace them with your own and update `manifest.json` for your data.
 
-- **View Mode Toggle**: Switch between paths and heatmap views
-- **Quick Zoom Buttons**: Jump to preset locations
-- **Show All Tracks**: Toggle track visibility
-- **Map Controls**: Click and drag to pan, scroll to zoom
+**Project URL (`https://user.github.io/repo-name/`):** `index.html` injects a `<base href>` so CSS, scripts, and the module loader resolve correctly even when the browser lands on `/repo-name` without a trailing slash. GPX paths are resolved from `import.meta.url` for the same reason.
 
-## File Structure
+**Note:** GitHub Pages is still a normal HTTPS origin; it does not change the need for a valid `gpx/manifest.json` and files committed (or otherwise present) beside `index.html`. A `.nojekyll` file is included so GitHub does not treat the site as a Jekyll project if you ever switch to branch-based publishing.
+
+## Using the app
+
+- **Options** (header): Show or hide the control strip; on small screens the strip starts collapsed; on wider screens it starts open.
+- **Filter by year:** Restrict which tracks contribute to the map (tracks are included if any of their points fall in that year).
+- **Tracks list:** Toggle individual files; **Show all tracks** is the master switch.
+- **Saved settings:** View mode, map style, master visibility, year, and per-track checkboxes are stored in `localStorage`.
+
+## File structure
 
 ```
-gpx-to-map/
-├── index.html          # Main application page
-├── css/
-│   └── style.css      # Styling and layout
+├── index.html
+├── css/style.css
 ├── js/
-│   └── app.js         # Application logic
+│   ├── app.js      # Map UI and loading
+│   └── gpx.js      # GPX parsing and geometry helpers (used by tests too)
 ├── gpx/
-│   ├── manifest.json  # List of GPX files to load
-│   ├── *.gpx          # Your GPX track files
-└── README.md          # This file
+│   ├── manifest.json
+│   └── *.gpx
+├── test/
+│   └── parse-gpx.test.mjs
+├── package.json
+├── .github/workflows/pages.yml
+└── README.md
 ```
+
+## GPX support notes
+
+- Tracks: `<trkseg>` / `<trkpt>`, or `<trkpt>` directly under `<trk>` when there is no segment.
+- Routes: `<rtept>` when there are no track segments.
+- Waypoints: `<wpt>` with optional `<name>` and `<ele>`.
+- Namespaced GPX 1.1 documents are handled by matching element **local names** (e.g. `trkpt`).
+- **Leaflet.heat** does not ship a separate CSS file on npm; only the script is included.
+
+## Exporting GPX from Google Location History
+
+1. Use [Google Takeout](https://takeout.google.com/) and export **Location History** (often JSON).
+2. Convert to GPX with a tool you trust (e.g. [locationhistoryformat.com](https://locationhistoryformat.com/) or `gpsbabel`).
 
 ## Customization
 
-### Adding New Location Presets
+### Location presets and colors
 
-Edit `js/app.js` and add to the `locations` object:
+Edit `js/app.js`: extend the `locations` map and add matching `<button type="button" class="btn location-btn" data-location="...">` entries in `index.html`. Adjust `this.colors` for track colors.
 
-```javascript
-locations = {
-    world: [20, 0, 2],
-    europe: [50, 10, 4],
-    // Add your own:
-    spain: [40.4, -3.7, 6],  // [latitude, longitude, zoom]
-    tokyo: [35.6, 139.7, 10]
-};
-```
+### Heatmap appearance
 
-Then add a button in `index.html`:
-
-```html
-<button class="btn location-btn" data-location="spain">Spain</button>
-```
-
-### Changing Track Colors
-
-Edit the `colors` array in `js/app.js`:
-
-```javascript
-this.colors = ['#e74c3c', '#3498db', '#2ecc71', ...];
-```
-
-### Adjusting Heatmap Settings
-
-In `js/app.js`, modify the `createHeatmapLayer()` method:
-
-```javascript
-this.heatmapLayer = L.heatLayer(heatData, {
-    radius: 15,      // Size of heat points
-    blur: 20,        // Blur amount
-    maxZoom: 13,     // Max zoom for heat effect
-    gradient: {      // Color gradient
-        0.0: 'blue',
-        0.5: 'lime',
-        1.0: 'red'
-    }
-});
-```
-
-## Tips for Best Results
-
-1. **Large Files**: If you have years of location history, consider splitting into smaller files by year or region
-2. **Performance**: The heatmap view performs better with many data points
-3. **Privacy**: This app runs entirely in your browser - your location data never leaves your computer
-4. **Backup**: Keep backups of your original GPX files
+In `js/app.js`, change options passed to `L.heatLayer(...)` inside `createHeatmapLayer()`.
 
 ## Troubleshooting
 
-**"No GPX files loaded" message:**
-- Make sure you're running a local web server (not opening the file directly)
-- Check that `gpx/manifest.json` exists and lists your files correctly
-- Verify your GPX files are in the `gpx/` folder
+- **No GPX files loaded:** Use `http://localhost/...`, not `file://`. Confirm `gpx/manifest.json` lists existing filenames.
+- **Failed (N):** in the stats line means some manifest entries returned HTTP errors or invalid GPX; check the browser **Network** tab.
+- **Blank map / tiles:** Check network access; standard tiles use OpenStreetMap and CARTO; satellite uses Esri.
+- **Console errors:** Invalid XML or unexpected GPX variants may require inspecting the file in a text editor.
 
-**Tracks not appearing:**
-- Open browser console (F12) to check for errors
-- Verify your GPX files are valid XML
-- Try with the example files first to confirm the app works
+## Technologies
 
-**Map not loading:**
-- Check your internet connection (map tiles are loaded from OpenStreetMap)
-- Clear browser cache and reload
-
-## Technologies Used
-
-- [Leaflet.js](https://leafletjs.com/) - Interactive mapping library
-- [Leaflet.heat](https://github.com/Leaflet/Leaflet.heat) - Heatmap visualization
-- [OpenStreetMap](https://www.openstreetmap.org/) - Map tiles and data
+- [Leaflet 1.9](https://leafletjs.com/)
+- [Leaflet.heat](https://github.com/Leaflet/Leaflet.heat)
+- [OpenStreetMap](https://www.openstreetmap.org/) and other tile providers configured in `js/app.js`
 
 ## License
 
@@ -190,4 +126,4 @@ Free to use and modify for personal use.
 
 ## Credits
 
-Built for tracking travels across Cornwall and beyond!
+Built for tracking travels across Cornwall and beyond.

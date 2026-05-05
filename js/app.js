@@ -1,21 +1,44 @@
 // GPX Travel Map Application
 
+import {
+    parseGPX,
+    segmentStats,
+    formatDistance,
+    formatDuration,
+    simplifySegments,
+    PERF_POINT_WARN,
+    PERF_POINT_SIMPLIFY_TARGET,
+} from './gpx.js';
+
+/** Resolve GPX assets relative to this module so project Pages subpaths (/repo/) work even without a trailing slash on the page URL. */
+const MANIFEST_URL = new URL('../gpx/manifest.json', import.meta.url);
+
+function gpxFileUrl(filename) {
+    const seg = String(filename).replace(/\\/g, '/').split('/').pop() || '';
+    if (!seg || seg === '.' || seg === '..') {
+        throw new Error('Invalid GPX filename in manifest');
+    }
+    return new URL(`../gpx/${encodeURIComponent(seg)}`, import.meta.url);
+}
+
 class GPXTravelMap {
     constructor() {
         this.map = null;
-        this.gpxLayers = [];
+        this.tracks = [];
         this.heatmapLayer = null;
         this.allCoordinates = [];
-        this.currentView = 'path'; // 'path' or 'heatmap'
-        this.currentMapStyle = 'standard'; // 'standard', 'bw', or 'satellite'
-        this.gpxFiles = []; // Will be populated with GPX filenames
+        this.currentView = 'path';
+        this.currentMapStyle = 'standard';
+        this.gpxFiles = [];
         this.colors = ['#e74c3c', '#3498db', '#2ecc71', '#f39c12', '#9b59b6', '#1abc9c', '#e67e22'];
-        this.tileLayers = {}; // Store different map tile layers
+        this.tileLayers = {};
+        this.showPerfWarning = false;
+        this.loadErrors = [];
+        this.selectedYear = 'all';
 
         this.init();
     }
 
-    // Location presets with coordinates [lat, lng, zoom]
     locations = {
         world: [20, 0, 2],
         europe: [50, 10, 4],
@@ -23,51 +46,72 @@ class GPXTravelMap {
         england: [52.5, -1.5, 7],
         scotland: [56.5, -4, 7],
         wales: [52.3, -3.7, 8],
-        cornwall: [50.4, -4.9, 9]
+        cornwall: [50.4, -4.9, 9],
     };
 
     async init() {
+        this.initFileProtocolBanner();
+        this.initLayoutDefaults();
         this.loadSettings();
         this.initMap();
         this.setupEventListeners();
         await this.loadGPXFiles();
     }
 
+    initFileProtocolBanner() {
+        const banner = document.getElementById('fileProtocolBanner');
+        if (!banner) return;
+        if (window.location.protocol === 'file:') {
+            banner.hidden = false;
+        }
+    }
+
+    initLayoutDefaults() {
+        const controls = document.getElementById('controls');
+        if (!controls) return;
+        const narrow = window.matchMedia('(max-width: 768px)').matches;
+        if (narrow) {
+            controls.classList.add('collapsed');
+            this.setMenuExpanded(false);
+        } else {
+            controls.classList.remove('collapsed');
+            this.setMenuExpanded(true);
+        }
+    }
+
     initMap() {
-        // Initialize map centered on UK
         this.map = L.map('map').setView([54.5, -3], 6);
 
-        // Define different tile layers
         this.tileLayers.standard = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-            maxZoom: 19
+            maxZoom: 19,
         });
 
         this.tileLayers.bw = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+            attribution:
+                '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
             maxZoom: 20,
-            subdomains: 'abcd'
+            subdomains: 'abcd',
         });
 
-        this.tileLayers.satellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-            attribution: '&copy; <a href="https://www.esri.com/">Esri</a>, Maxar, Earthstar Geographics, and the GIS User Community',
-            maxZoom: 19
-        });
+        this.tileLayers.satellite = L.tileLayer(
+            'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+            {
+                attribution: '&copy; <a href="https://www.esri.com/">Esri</a>, Maxar, Earthstar Geographics, and the GIS User Community',
+                maxZoom: 19,
+            }
+        );
 
-        // Add default layer (standard)
         this.tileLayers.standard.addTo(this.map);
-
-        // Add scale control
         L.control.scale().addTo(this.map);
     }
 
     setupEventListeners() {
-        // Menu toggle button
-        document.getElementById('menuToggle').addEventListener('click', () => {
+        const menuToggle = document.getElementById('menuToggle');
+        menuToggle.addEventListener('click', () => {
             this.toggleMenu();
         });
 
-        // View toggle buttons
         document.getElementById('pathView').addEventListener('click', () => {
             this.switchView('path');
         });
@@ -76,172 +120,407 @@ class GPXTravelMap {
             this.switchView('heatmap');
         });
 
-        // Map style toggle buttons
         document.querySelectorAll('.map-style-btn').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                const style = e.target.dataset.style;
+            btn.addEventListener('click', e => {
+                const style = e.currentTarget.dataset.style;
                 this.switchMapStyle(style);
             });
         });
 
-        // Location preset buttons
         document.querySelectorAll('.location-btn').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                const location = e.target.dataset.location;
+            btn.addEventListener('click', e => {
+                const location = e.currentTarget.dataset.location;
                 this.zoomToLocation(location);
             });
         });
 
-        // Track visibility toggle
-        document.getElementById('toggleTracks').addEventListener('change', (e) => {
+        document.getElementById('toggleTracks').addEventListener('change', e => {
             this.toggleAllTracks(e.target.checked);
         });
+
+        const yearFilter = document.getElementById('yearFilter');
+        if (yearFilter) {
+            yearFilter.addEventListener('change', () => {
+                this.selectedYear = yearFilter.value;
+                this.applyVisibility();
+                this.saveSettings();
+            });
+        }
+    }
+
+    setMenuExpanded(expanded) {
+        const menuToggle = document.getElementById('menuToggle');
+        if (menuToggle) {
+            menuToggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        }
+    }
+
+    toggleMenu() {
+        const controls = document.getElementById('controls');
+        const collapsed = controls.classList.toggle('collapsed');
+        this.setMenuExpanded(!collapsed);
     }
 
     async loadGPXFiles() {
+        this.loadErrors = [];
+        this.tracks = [];
+        this.allCoordinates = [];
+        this.showPerfWarning = false;
+
         try {
-            // In a real scenario, you'd need to list the GPX files
-            // For now, we'll try to load files based on a manifest or dynamically
+            const response = await fetch(MANIFEST_URL).catch(() => null);
 
-            // Try to load a manifest file if it exists
-            const response = await fetch('gpx/manifest.json').catch(() => null);
-
-            if (response && response.ok) {
-                const manifest = await response.json();
-                this.gpxFiles = manifest.files;
-            } else {
-                // If no manifest, show instructions
-                console.log('No manifest.json found. Add your GPX files to the gpx/ folder and create a manifest.');
+            if (!response || !response.ok) {
                 this.updateStats('No GPX files loaded. See README for setup instructions.');
+                this.renderTrackList();
+                this.updateYearFilter([]);
                 return;
             }
 
-            // Load each GPX file
+            const manifest = await response.json();
+            this.gpxFiles = manifest.files;
+
             for (const filename of this.gpxFiles) {
-                await this.loadGPXFile(`gpx/${filename}`);
+                let result;
+                try {
+                    result = await this.loadGPXFile(gpxFileUrl(filename), filename);
+                } catch (e) {
+                    result = {
+                        ok: false,
+                        name: String(filename),
+                        message: e instanceof Error ? e.message : 'Invalid file entry',
+                    };
+                }
+                if (!result.ok) {
+                    this.loadErrors.push(`${result.name}: ${result.message}`);
+                }
             }
 
-            const trackWord = this.gpxLayers.length === 1 ? 'track' : 'tracks';
+            const trackWord = this.tracks.length === 1 ? 'track' : 'tracks';
             const pointWord = this.allCoordinates.length === 1 ? 'point' : 'points';
-            this.updateStats(`Loaded ${this.gpxLayers.length} ${trackWord} with ${this.allCoordinates.length.toLocaleString()} ${pointWord}`);
+            let statsLine = `Loaded ${this.tracks.length} ${trackWord} with ${this.allCoordinates.length.toLocaleString()} ${pointWord}`;
+            if (this.loadErrors.length > 0) {
+                statsLine += `. Failed (${this.loadErrors.length}): ${this.loadErrors.join('; ')}`;
+            }
+            this.updateStats(statsLine);
 
-            // Create heatmap layer (hidden by default)
-            this.createHeatmapLayer();
-
-            // Apply saved settings after everything is loaded
+            this.updateExtraStats();
+            this.updateYearFilter(this.collectYears());
+            this.renderTrackList();
             this.applySettings();
-
+            this.applyVisibility();
+            this.fitAllTracks();
+            this.setPerfBanner();
         } catch (error) {
             console.error('Error loading GPX files:', error);
             this.updateStats('Error loading GPX files. Check console for details.');
         }
     }
 
-    async loadGPXFile(filepath) {
+    /**
+     * @param {URL|string} url
+     * @param {string} [label] manifest filename for display and errors
+     * @returns {Promise<{ ok: boolean, name: string, message?: string }>}
+     */
+    async loadGPXFile(url, label) {
+        const href = typeof url === 'string' ? url : url.href;
+        const name =
+            label ||
+            decodeURIComponent(new URL(href).pathname.split('/').filter(Boolean).pop() || '') ||
+            'track';
         try {
-            const response = await fetch(filepath);
-            const gpxText = await response.text();
-            const segments = this.parseGPX(gpxText);
-
-            if (segments && segments.length > 0) {
-                const color = this.colors[this.gpxLayers.length % this.colors.length];
-                const layer = this.createTrackLayer(segments, color, filepath);
-                this.gpxLayers.push(layer);
-
-                // Flatten all segments into allCoordinates for heatmap
-                segments.forEach(segment => {
-                    this.allCoordinates.push(...segment);
-                });
+            const response = await fetch(href);
+            if (!response.ok) {
+                return { ok: false, name, message: `HTTP ${response.status}` };
             }
+            const gpxText = await response.text();
+            const parsed = parseGPX(gpxText);
+            if (parsed.error) {
+                return { ok: false, name, message: parsed.error };
+            }
+
+            let segments = parsed.segments;
+            const pointCount = segments.reduce((n, s) => n + s.length, 0);
+            if (pointCount > PERF_POINT_WARN) {
+                this.showPerfWarning = true;
+            }
+            if (pointCount > PERF_POINT_SIMPLIFY_TARGET) {
+                segments = simplifySegments(segments, PERF_POINT_SIMPLIFY_TARGET);
+            }
+
+            if (segments.length === 0 && parsed.waypoints.length === 0) {
+                return { ok: false, name, message: 'No track, route, or waypoint data' };
+            }
+
+            const color = this.colors[this.tracks.length % this.colors.length];
+            const stats = segmentStats(segments);
+            const years = new Set();
+            if (stats.timeStart != null) {
+                years.add(new Date(stats.timeStart).getFullYear());
+            }
+            if (stats.timeEnd != null) {
+                years.add(new Date(stats.timeEnd).getFullYear());
+            }
+            for (const seg of segments) {
+                for (const p of seg) {
+                    if (p.time != null) years.add(new Date(p.time).getFullYear());
+                }
+            }
+
+            const trackLayer = this.createTrackLayer(segments, color, name, stats);
+            const waypointLayer = this.createWaypointLayer(parsed.waypoints, color, name);
+
+            const flat = [];
+            for (const seg of segments) {
+                for (const p of seg) {
+                    flat.push([p.lat, p.lng]);
+                }
+            }
+            this.allCoordinates.push(...flat);
+            const waypointCoords = parsed.waypoints.map(w => [w.lat, w.lng]);
+            this.allCoordinates.push(...waypointCoords);
+
+            const entry = {
+                id: `t-${this.tracks.length}`,
+                label: name,
+                sourcePath: href,
+                color,
+                trackLayer,
+                waypointLayer,
+                segments,
+                waypointCoords,
+                stats,
+                years,
+                userVisible: true,
+            };
+            this.tracks.push(entry);
+
+            return { ok: true, name };
         } catch (error) {
             console.error(`Error loading ${filepath}:`, error);
+            return { ok: false, name, message: error instanceof Error ? error.message : 'Unknown error' };
         }
     }
 
-    parseGPX(gpxText) {
-        const parser = new DOMParser();
-        const xmlDoc = parser.parseFromString(gpxText, 'text/xml');
-        const segments = [];
-
-        // Parse track segments (trkseg) - each segment is a separate array
-        const trackSegments = xmlDoc.getElementsByTagName('trkseg');
-        for (let seg of trackSegments) {
-            const segmentCoords = [];
-            const trackPoints = seg.getElementsByTagName('trkpt');
-
-            for (let pt of trackPoints) {
-                const lat = parseFloat(pt.getAttribute('lat'));
-                const lon = parseFloat(pt.getAttribute('lon'));
-                if (lat && lon) {
-                    segmentCoords.push([lat, lon]);
-                }
-            }
-
-            // Only add segments that have points
-            if (segmentCoords.length > 0) {
-                segments.push(segmentCoords);
-            }
-        }
-
-        // If no track segments found, try parsing route points (rtept)
-        if (segments.length === 0) {
-            const routePoints = xmlDoc.getElementsByTagName('rtept');
-            if (routePoints.length > 0) {
-                const routeCoords = [];
-                for (let pt of routePoints) {
-                    const lat = parseFloat(pt.getAttribute('lat'));
-                    const lon = parseFloat(pt.getAttribute('lon'));
-                    if (lat && lon) {
-                        routeCoords.push([lat, lon]);
-                    }
-                }
-                if (routeCoords.length > 0) {
-                    segments.push(routeCoords);
-                }
-            }
-        }
-
-        return segments;
-    }
-
-    createTrackLayer(segments, color, filename) {
-        // Create a layer group to hold all segments
+    /**
+     * @param {Array<Array<{ lat: number, lng: number, time: number | null }>>} segments
+     * @param {string} color
+     * @param {string} filepath
+     * @param {{ meters: number, timeStart: number | null, timeEnd: number | null }} stats
+     */
+    createTrackLayer(segments, color, trackName, stats) {
         const layerGroup = L.layerGroup();
-        const trackName = filename.split('/').pop();
-        let totalPoints = 0;
 
-        // Create a polyline for each segment
         segments.forEach((segmentCoords, index) => {
-            if (segmentCoords.length > 0) {
-                const polyline = L.polyline(segmentCoords, {
-                    color: color,
-                    weight: 3,
-                    opacity: 0.8,
-                    smoothFactor: 1
-                });
+            if (segmentCoords.length === 0) return;
+            const latlngs = segmentCoords.map(p => [p.lat, p.lng]);
+            const polyline = L.polyline(latlngs, {
+                color,
+                weight: 3,
+                opacity: 0.8,
+                smoothFactor: 1,
+            });
 
-                // Add popup with file info
-                polyline.bindPopup(`
+            const timeHint =
+                stats.timeStart != null && stats.timeEnd != null
+                    ? `<br><strong>Time span:</strong> ${new Date(stats.timeStart).toLocaleString()} → ${new Date(
+                          stats.timeEnd
+                      ).toLocaleString()}`
+                    : '';
+
+            polyline.bindPopup(`
                     <strong>Track:</strong> ${trackName}<br>
                     <strong>Segment:</strong> ${index + 1} of ${segments.length}<br>
-                    <strong>Points:</strong> ${segmentCoords.length}
+                    <strong>Points:</strong> ${segmentCoords.length}<br>
+                    <strong>Length (approx):</strong> ${formatDistance(stats.meters)}${timeHint}
                 `);
 
-                layerGroup.addLayer(polyline);
-                totalPoints += segmentCoords.length;
-            }
+            layerGroup.addLayer(polyline);
         });
 
         layerGroup.addTo(this.map);
         return layerGroup;
     }
 
+    /**
+     * @param {Array<{ lat: number, lng: number, name: string, ele: string }>} waypoints
+     * @param {string} color
+     * @param {string} shortName
+     */
+    createWaypointLayer(waypoints, color, shortName) {
+        const g = L.layerGroup();
+        if (!waypoints.length) return g;
+
+        waypoints.forEach(w => {
+            const title = w.name || 'Waypoint';
+            const ele = w.ele ? `<br><strong>Ele:</strong> ${w.ele}` : '';
+            const m = L.circleMarker([w.lat, w.lng], {
+                radius: 6,
+                color,
+                weight: 2,
+                fillColor: '#fff',
+                fillOpacity: 0.9,
+            });
+            m.bindPopup(`<strong>${title}</strong><br><small>${shortName}</small>${ele}`);
+            g.addLayer(m);
+        });
+        g.addTo(this.map);
+        return g;
+    }
+
+    collectYears() {
+        const ys = new Set();
+        for (const t of this.tracks) {
+            t.years.forEach(y => ys.add(y));
+        }
+        return Array.from(ys).sort((a, b) => b - a);
+    }
+
+    updateYearFilter(years) {
+        const sel = document.getElementById('yearFilter');
+        if (!sel) return;
+        const keep = this.selectedYear;
+        sel.innerHTML = '';
+        const all = document.createElement('option');
+        all.value = 'all';
+        all.textContent = 'All years';
+        sel.appendChild(all);
+        for (const y of years) {
+            const o = document.createElement('option');
+            o.value = String(y);
+            o.textContent = String(y);
+            sel.appendChild(o);
+        }
+        sel.disabled = years.length === 0;
+        sel.value = [...sel.options].some(o => o.value === keep) ? keep : 'all';
+        this.selectedYear = sel.value;
+    }
+
+    renderTrackList() {
+        const list = document.getElementById('trackList');
+        if (!list) return;
+        list.innerHTML = '';
+        this.tracks.forEach((t, i) => {
+            const li = document.createElement('li');
+            li.className = 'track-list-item';
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.checked = t.userVisible;
+            cb.id = t.id;
+            cb.addEventListener('change', () => {
+                t.userVisible = cb.checked;
+                this.applyVisibility();
+                this.saveSettings();
+            });
+            const label = document.createElement('label');
+            label.htmlFor = t.id;
+            const swatch = document.createElement('span');
+            swatch.className = 'track-swatch';
+            swatch.style.background = t.color;
+            label.appendChild(swatch);
+            label.appendChild(document.createTextNode(` ${t.label}`));
+            li.appendChild(cb);
+            li.appendChild(label);
+            const meta = document.createElement('div');
+            meta.className = 'track-meta';
+            meta.textContent = `${formatDistance(t.stats.meters)} · ${formatDuration(
+                t.stats.timeStart != null && t.stats.timeEnd != null ? t.stats.timeEnd - t.stats.timeStart : null
+            )}`;
+            li.appendChild(meta);
+            list.appendChild(li);
+        });
+    }
+
+    updateExtraStats() {
+        const el = document.getElementById('extraStats');
+        if (!el) return;
+        let m = 0;
+        let tMin = null;
+        let tMax = null;
+        for (const t of this.tracks) {
+            m += t.stats.meters;
+            if (t.stats.timeStart != null) {
+                tMin = tMin == null ? t.stats.timeStart : Math.min(tMin, t.stats.timeStart);
+            }
+            if (t.stats.timeEnd != null) {
+                tMax = tMax == null ? t.stats.timeEnd : Math.max(tMax, t.stats.timeEnd);
+            }
+        }
+        if (this.tracks.length === 0) {
+            el.textContent = '';
+            return;
+        }
+        const span =
+            tMin != null && tMax != null
+                ? `${formatDistance(m)} total · span ${formatDuration(tMax - tMin)}`
+                : `${formatDistance(m)} total`;
+        el.textContent = span;
+    }
+
+    yearMatchesTrack(track) {
+        if (this.selectedYear === 'all') return true;
+        const y = Number(this.selectedYear);
+        return track.years.has(y);
+    }
+
+    applyVisibility() {
+        const masterOn = document.getElementById('toggleTracks').checked;
+
+        this.tracks.forEach(t => {
+            const show = masterOn && t.userVisible && this.yearMatchesTrack(t);
+            if (this.currentView === 'path') {
+                if (show) {
+                    if (!this.map.hasLayer(t.trackLayer)) this.map.addLayer(t.trackLayer);
+                    if (t.waypointCoords.length > 0 && !this.map.hasLayer(t.waypointLayer)) {
+                        this.map.addLayer(t.waypointLayer);
+                    }
+                } else {
+                    if (this.map.hasLayer(t.trackLayer)) this.map.removeLayer(t.trackLayer);
+                    if (this.map.hasLayer(t.waypointLayer)) this.map.removeLayer(t.waypointLayer);
+                }
+            } else {
+                if (this.map.hasLayer(t.trackLayer)) this.map.removeLayer(t.trackLayer);
+                if (this.map.hasLayer(t.waypointLayer)) this.map.removeLayer(t.waypointLayer);
+            }
+        });
+
+        this.rebuildHeatmap();
+    }
+
+    rebuildHeatmap() {
+        if (this.heatmapLayer && this.map.hasLayer(this.heatmapLayer)) {
+            this.map.removeLayer(this.heatmapLayer);
+        }
+        this.heatmapLayer = null;
+        this.createHeatmapLayer();
+        if (this.currentView === 'heatmap' && this.heatmapLayer) {
+            this.map.addLayer(this.heatmapLayer);
+        }
+    }
+
+    collectHeatCoordinates() {
+        const masterOn = document.getElementById('toggleTracks').checked;
+        const coords = [];
+        for (const t of this.tracks) {
+            const show = masterOn && t.userVisible && this.yearMatchesTrack(t);
+            if (!show) continue;
+            for (const seg of t.segments) {
+                for (const p of seg) {
+                    coords.push([p.lat, p.lng]);
+                }
+            }
+            for (const c of t.waypointCoords) {
+                coords.push(c);
+            }
+        }
+        return coords;
+    }
+
     createHeatmapLayer() {
-        if (this.allCoordinates.length === 0) return;
+        const coords = this.collectHeatCoordinates();
+        if (coords.length === 0) return;
 
-        // Leaflet.heat expects [lat, lng, intensity]
-        const heatData = this.allCoordinates.map(coord => [...coord, 0.5]);
-
+        const heatData = coords.map(c => [...c, 0.5]);
         this.heatmapLayer = L.heatLayer(heatData, {
             radius: 15,
             blur: 20,
@@ -251,57 +530,53 @@ class GPXTravelMap {
                 0.0: 'blue',
                 0.5: 'lime',
                 0.7: 'yellow',
-                1.0: 'red'
-            }
+                1.0: 'red',
+            },
         });
+    }
+
+    fitAllTracks() {
+        if (!this.map || this.allCoordinates.length === 0) return;
+        const b = L.latLngBounds(this.allCoordinates);
+        if (b.isValid()) {
+            this.map.fitBounds(b, { padding: [40, 40], maxZoom: 14 });
+        }
+    }
+
+    setPerfBanner() {
+        const el = document.getElementById('perfWarningBanner');
+        if (!el) return;
+        el.hidden = !this.showPerfWarning;
     }
 
     switchView(viewType, save = true) {
         this.currentView = viewType;
 
-        // Update button states
-        document.getElementById('pathView').classList.toggle('active', viewType === 'path');
-        document.getElementById('heatmapView').classList.toggle('active', viewType === 'heatmap');
+        const pathBtn = document.getElementById('pathView');
+        const heatBtn = document.getElementById('heatmapView');
+        pathBtn.classList.toggle('active', viewType === 'path');
+        heatBtn.classList.toggle('active', viewType === 'heatmap');
+        pathBtn.setAttribute('aria-pressed', viewType === 'path' ? 'true' : 'false');
+        heatBtn.setAttribute('aria-pressed', viewType === 'heatmap' ? 'true' : 'false');
 
-        if (viewType === 'path') {
-            // Show path layers, hide heatmap
-            this.gpxLayers.forEach(layer => {
-                if (!this.map.hasLayer(layer)) {
-                    this.map.addLayer(layer);
-                }
-            });
-            if (this.heatmapLayer && this.map.hasLayer(this.heatmapLayer)) {
-                this.map.removeLayer(this.heatmapLayer);
-            }
-        } else {
-            // Show heatmap, hide paths
-            this.gpxLayers.forEach(layer => {
-                if (this.map.hasLayer(layer)) {
-                    this.map.removeLayer(layer);
-                }
-            });
-            if (this.heatmapLayer && !this.map.hasLayer(this.heatmapLayer)) {
-                this.map.addLayer(this.heatmapLayer);
-            }
-        }
-
+        this.applyVisibility();
         if (save) this.saveSettings();
     }
 
     switchMapStyle(style, save = true) {
-        // Remove current tile layer
-        if (this.tileLayers[this.currentMapStyle]) {
-            this.map.removeLayer(this.tileLayers[this.currentMapStyle]);
+        const current = this.tileLayers[this.currentMapStyle];
+        if (current && this.map.hasLayer(current)) {
+            this.map.removeLayer(current);
         }
 
-        // Add new tile layer
         if (this.tileLayers[style]) {
             this.tileLayers[style].addTo(this.map);
             this.currentMapStyle = style;
 
-            // Update button states
             document.querySelectorAll('.map-style-btn').forEach(btn => {
-                btn.classList.toggle('active', btn.dataset.style === style);
+                const on = btn.dataset.style === style;
+                btn.classList.toggle('active', on);
+                btn.setAttribute('aria-pressed', on ? 'true' : 'false');
             });
 
             if (save) this.saveSettings();
@@ -313,21 +588,18 @@ class GPXTravelMap {
         if (location) {
             this.map.setView([location[0], location[1]], location[2], {
                 animate: true,
-                duration: 1
+                duration: 1,
             });
         }
     }
 
     toggleAllTracks(show) {
-        if (this.currentView === 'path') {
-            this.gpxLayers.forEach(layer => {
-                if (show && !this.map.hasLayer(layer)) {
-                    this.map.addLayer(layer);
-                } else if (!show && this.map.hasLayer(layer)) {
-                    this.map.removeLayer(layer);
-                }
-            });
-        }
+        this.tracks.forEach(t => {
+            t.userVisible = show;
+            const cb = document.getElementById(t.id);
+            if (cb) cb.checked = show;
+        });
+        this.applyVisibility();
         this.saveSettings();
     }
 
@@ -335,16 +607,17 @@ class GPXTravelMap {
         document.getElementById('trackCount').textContent = text;
     }
 
-    toggleMenu() {
-        const controls = document.getElementById('controls');
-        controls.classList.toggle('collapsed');
-    }
-
     saveSettings() {
+        const perTrack = {};
+        this.tracks.forEach(t => {
+            perTrack[t.label] = t.userVisible;
+        });
         const settings = {
             viewMode: this.currentView,
             mapStyle: this.currentMapStyle,
-            tracksVisible: document.getElementById('toggleTracks').checked
+            tracksVisible: document.getElementById('toggleTracks').checked,
+            year: this.selectedYear,
+            perTrack,
         };
         localStorage.setItem('gpxMapSettings', JSON.stringify(settings));
     }
@@ -353,10 +626,7 @@ class GPXTravelMap {
         const saved = localStorage.getItem('gpxMapSettings');
         if (saved) {
             try {
-                const settings = JSON.parse(saved);
-
-                // Store settings to apply after map initializes
-                this.savedSettings = settings;
+                this.savedSettings = JSON.parse(saved);
             } catch (error) {
                 console.error('Error loading saved settings:', error);
             }
@@ -366,26 +636,43 @@ class GPXTravelMap {
     applySettings() {
         if (!this.savedSettings) return;
 
-        // Apply view mode
         if (this.savedSettings.viewMode) {
             this.switchView(this.savedSettings.viewMode, false);
         }
 
-        // Apply map style
         if (this.savedSettings.mapStyle) {
             this.switchMapStyle(this.savedSettings.mapStyle, false);
         }
 
-        // Apply tracks visibility
         if (typeof this.savedSettings.tracksVisible !== 'undefined') {
-            const checkbox = document.getElementById('toggleTracks');
-            checkbox.checked = this.savedSettings.tracksVisible;
-            this.toggleAllTracks(this.savedSettings.tracksVisible);
+            document.getElementById('toggleTracks').checked = this.savedSettings.tracksVisible;
         }
+
+        if (this.savedSettings.year && document.getElementById('yearFilter')) {
+            const sel = document.getElementById('yearFilter');
+            const y = this.savedSettings.year;
+            if ([...sel.options].some(o => o.value === y)) {
+                sel.value = y;
+                this.selectedYear = y;
+            }
+        }
+
+        if (this.savedSettings.perTrack) {
+            this.tracks.forEach(t => {
+                if (Object.prototype.hasOwnProperty.call(this.savedSettings.perTrack, t.label)) {
+                    t.userVisible = this.savedSettings.perTrack[t.label];
+                }
+            });
+            this.tracks.forEach(t => {
+                const cb = document.getElementById(t.id);
+                if (cb) cb.checked = t.userVisible;
+            });
+        }
+
+        this.applyVisibility();
     }
 }
 
-// Initialize the app when DOM is ready
 document.addEventListener('DOMContentLoaded', () => {
     new GPXTravelMap();
 });
