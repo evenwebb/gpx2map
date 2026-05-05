@@ -1,29 +1,76 @@
+<div align="center">
+
 # GPX Travel Map
 
-A local-first web app to visualize GPX tracks, routes, and waypoints on an interactive map. Paths, optional heatmap, per-track toggles, and a year filter (when timestamps exist in the GPX) all run in your browser.
+**Local-first static web app — load GPX files, draw tracks & waypoints on a map, optional heatmap.**
+
+[![Node](https://img.shields.io/badge/node-%3E%3D18-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Pages](https://img.shields.io/badge/deploy-GitHub%20Pages-222?logo=github)](https://pages.github.com/)
+[![Leaflet](https://img.shields.io/badge/maps-Leaflet-199900?logo=leaflet&logoColor=white)](https://leafletjs.com/)
+
+[Quick start](#quick-start) · [Features](#features) · [GitHub Pages](#github-pages) · [GPX support](#gpx-support) · [Troubleshooting](#troubleshooting)
+
+</div>
+
+---
+
+## Overview
+
+GPX Travel Map runs entirely in the browser: your tracks stay on your machine (or your static host). Drop GPX files in `gpx/`, list them in `manifest.json`, serve the folder over HTTP, and open the app. No build step is required to use it; Node is optional for `npm start` and tests.
+
+| | |
+| --- | --- |
+| **Type** | Static web app (HTML / CSS / JavaScript) |
+| **Stack** | Leaflet 1.9, Leaflet.heat, OpenStreetMap & optional tile layers |
+| **Privacy** | GPX data is fetched from your server or localhost, not uploaded to a backend |
+| **Repo** | [github.com/steven/gpx2map](https://github.com/steven/gpx2map) *(update if your fork lives elsewhere)* |
+
+> **Note:** Opening `index.html` via `file://` will not load GPX files — browsers block those requests. Use a local server or GitHub Pages (see below).
+
+---
 
 ## Features
 
-- **Paths and heatmap** — Switch between polylines and a density heatmap (heatmap respects the same visibility and year filters as paths).
-- **Waypoints** — `<wpt>` entries appear as circle markers with name and elevation when present.
-- **Track sidebar** — Per-file visibility, color swatch, approximate length, and time span (from GPX `<time>` when available).
-- **Year filter** — Dropdown populated from timestamps on track points; use **All years** to clear the filter.
-- **Summary line** — Total distance across loaded tracks and overall time span when times are present.
-- **Large files** — Over 50,000 points triggers an on-screen notice; polylines are decimated for display while keeping endpoints.
-- **Robust loading** — HTTP errors, invalid XML, and missing files are reported in the header stats line.
-- **Quick zoom** — Presets for world, Europe, UK, nations, and Cornwall.
-- **Map styles** — Standard OSM, CARTO light, and Esri satellite (network required for tiles).
-- **CDN safety** — Leaflet and Leaflet.heat are loaded with Subresource Integrity (`integrity` + `crossorigin`).
+| Feature | Description |
+| --- | --- |
+| Paths & heatmap | Toggle polylines vs density heatmap; filters apply to both |
+| Waypoints | `<wpt>` markers with name and elevation when present |
+| Track sidebar | Per-file visibility, color, approximate length, time span |
+| Year filter | Built from GPX `<time>` on points (when available) |
+| Summary stats | Total distance and overall time span across loaded tracks |
+| Large tracks | Warning over ~50k points; geometry decimated for smoother rendering |
+| Resilient loads | HTTP errors, invalid XML, and bad manifest entries surface in the UI |
+| Quick zoom | Presets: world, Europe, UK, England, Scotland, Wales, Cornwall |
+| Map styles | OSM standard, CARTO light, Esri satellite *(network required)* |
+| CDN hardening | Subresource Integrity on Leaflet and Leaflet.heat |
+| GitHub Pages | Works on project URLs (`/repo/`) with or without a trailing slash |
 
-## Requirements
+---
 
-- A **local HTTP server** (browsers block `fetch()` for `gpx/` from `file://`). The app shows a banner if opened as a file URL.
-- **Node 18+** if you run tests (`npm test`).
+## Prerequisites
+
+- **Browser:** Any modern evergreen browser
+- **Serving:** Any static HTTP server (or GitHub Pages)
+- **Optional:** **Node 18+** for `npm start` and `npm test`
+
+---
 
 ## Quick start
 
-1. Add `.gpx` files under `gpx/` and list them in `gpx/manifest.json`.
-2. Serve the project root over HTTP, then open the site in a browser.
+1. Clone the repository.
+2. Add `.gpx` files under `gpx/` and reference them in `gpx/manifest.json`.
+3. Serve the **project root** and open the site.
+
+**Example `gpx/manifest.json`:**
+
+```json
+{
+  "files": [
+    "example-track-1.gpx",
+    "example-track-2.gpx"
+  ]
+}
+```
 
 ### npm (recommended)
 
@@ -32,7 +79,7 @@ npm install
 npm start
 ```
 
-Then open [http://localhost:8000](http://localhost:8000).
+Open [http://localhost:8000](http://localhost:8000).
 
 ### Python
 
@@ -40,40 +87,48 @@ Then open [http://localhost:8000](http://localhost:8000).
 python3 -m http.server 8000
 ```
 
+Then open `http://localhost:8000`.
+
 ### Tests
 
 ```bash
 npm test
 ```
 
-Runs Node’s built-in test runner against `js/gpx.js` (parsing, distance, simplification helpers) using `jsdom` for `DOMParser`.
+Runs Node’s test runner on `js/gpx.js` (parsing, distance, simplification) with `jsdom` providing `DOMParser`.
 
-## GitHub Pages
-
-A workflow is included at `.github/workflows/pages.yml` that publishes the repository root as a static site.
-
-1. In the repo **Settings → Pages**, set **Source** to **GitHub Actions** (not “Deploy from a branch” for this workflow).
-2. Push to `main` or `master`. The site will include the sample `gpx/` files from this repo; replace them with your own and update `manifest.json` for your data.
-
-**Project URL (`https://user.github.io/repo-name/`):** `index.html` injects a `<base href>` so CSS, scripts, and the module loader resolve correctly even when the browser lands on `/repo-name` without a trailing slash. GPX paths are resolved from `import.meta.url` for the same reason.
-
-**Note:** GitHub Pages is still a normal HTTPS origin; it does not change the need for a valid `gpx/manifest.json` and files committed (or otherwise present) beside `index.html`. A `.nojekyll` file is included so GitHub does not treat the site as a Jekyll project if you ever switch to branch-based publishing.
+---
 
 ## Using the app
 
-- **Options** (header): Show or hide the control strip; on small screens the strip starts collapsed; on wider screens it starts open.
-- **Filter by year:** Restrict which tracks contribute to the map (tracks are included if any of their points fall in that year).
-- **Tracks list:** Toggle individual files; **Show all tracks** is the master switch.
-- **Saved settings:** View mode, map style, master visibility, year, and per-track checkboxes are stored in `localStorage`.
+- **Options** — Toggle the control strip (collapsed by default on small screens, open on wider viewports).
+- **Filter by year** — Limits which tracks contribute to the map when timestamps exist.
+- **Tracks list** — Per-file checkboxes; **Show all tracks** is the master switch.
+- **Persistence** — View mode, map style, year, and visibility are saved in `localStorage`.
 
-## File structure
+---
+
+## GitHub Pages
+
+A workflow lives at `.github/workflows/pages.yml` and publishes the repository root.
+
+1. **Settings → Pages → Source:** choose **GitHub Actions**.
+2. Push to `main` or `master`.
+
+**Project sites** (`https://user.github.io/repo-name/`): a dynamic `<base href>` and GPX URLs resolved via `import.meta.url` keep CSS, scripts, and GPX loading correct even if visitors omit the trailing slash. A `.nojekyll` file avoids Jekyll processing if you later use branch-based publishing.
+
+Replace the sample GPX files with your own and update `manifest.json`.
+
+---
+
+## Project layout
 
 ```
 ├── index.html
 ├── css/style.css
 ├── js/
-│   ├── app.js      # Map UI and loading
-│   └── gpx.js      # GPX parsing and geometry helpers (used by tests too)
+│   ├── app.js          # UI, map, loading
+│   └── gpx.js          # GPX parsing & geometry helpers
 ├── gpx/
 │   ├── manifest.json
 │   └── *.gpx
@@ -81,49 +136,105 @@ A workflow is included at `.github/workflows/pages.yml` that publishes the repos
 │   └── parse-gpx.test.mjs
 ├── package.json
 ├── .github/workflows/pages.yml
+├── .nojekyll
 └── README.md
 ```
 
-## GPX support notes
+---
 
-- Tracks: `<trkseg>` / `<trkpt>`, or `<trkpt>` directly under `<trk>` when there is no segment.
-- Routes: `<rtept>` when there are no track segments.
-- Waypoints: `<wpt>` with optional `<name>` and `<ele>`.
-- Namespaced GPX 1.1 documents are handled by matching element **local names** (e.g. `trkpt`).
-- **Leaflet.heat** does not ship a separate CSS file on npm; only the script is included.
+## GPX support
 
-## Exporting GPX from Google Location History
+| Kind | Support |
+| --- | --- |
+| Tracks | `<trkseg>` / `<trkpt>`, or `<trkpt>` directly under `<trk>` |
+| Routes | `<rtept>` when no track segments are present |
+| Waypoints | `<wpt>` with optional `<name>` and `<ele>` |
+| Namespaces | Elements matched by **local name** (GPX 1.1 with xmlns) |
+
+Leaflet.heat does not publish a separate CSS bundle on npm; only the script is included.
+
+---
+
+## Exporting GPX (e.g. Google Location History)
 
 1. Use [Google Takeout](https://takeout.google.com/) and export **Location History** (often JSON).
-2. Convert to GPX with a tool you trust (e.g. [locationhistoryformat.com](https://locationhistoryformat.com/) or `gpsbabel`).
+2. Convert to GPX with a trusted tool ([locationhistoryformat.com](https://locationhistoryformat.com/), `gpsbabel`, etc.).
+
+---
 
 ## Customization
 
-### Location presets and colors
+- **Presets & colors:** Edit the `locations` object in `js/app.js` and add matching `data-location` buttons in `index.html`; adjust `this.colors` for track colors.
+- **Heatmap:** Tweak `L.heatLayer(...)` options in `createHeatmapLayer()` inside `js/app.js`.
 
-Edit `js/app.js`: extend the `locations` map and add matching `<button type="button" class="btn location-btn" data-location="...">` entries in `index.html`. Adjust `this.colors` for track colors.
+---
 
-### Heatmap appearance
+## Dependencies
 
-In `js/app.js`, change options passed to `L.heatLayer(...)` inside `createHeatmapLayer()`.
+| Package | Role |
+| --- | --- |
+| [Leaflet](https://leafletjs.com/) | Map |
+| [Leaflet.heat](https://github.com/Leaflet/Leaflet.heat) | Heatmap layer |
+| [jsdom](https://github.com/jsdom/jsdom) | Dev-only, for tests |
+
+Runtime map tiles come from third-party tile servers configured in `js/app.js` (network required).
+
+---
+
+## Security & privacy
+
+- No API keys are required for the default setup.
+- Subresource Integrity is set on CDN scripts and Leaflet CSS to reduce supply-chain risk.
+- Data stays client-side; you control where the static files and GPX are hosted.
+
+---
 
 ## Troubleshooting
 
-- **No GPX files loaded:** Use `http://localhost/...`, not `file://`. Confirm `gpx/manifest.json` lists existing filenames.
-- **Failed (N):** in the stats line means some manifest entries returned HTTP errors or invalid GPX; check the browser **Network** tab.
-- **Blank map / tiles:** Check network access; standard tiles use OpenStreetMap and CARTO; satellite uses Esri.
-- **Console errors:** Invalid XML or unexpected GPX variants may require inspecting the file in a text editor.
+<details>
+<summary><strong>No GPX files loaded</strong></summary>
 
-## Technologies
+- Serve over `http://localhost/...` or HTTPS, not `file://`.
+- Confirm `gpx/manifest.json` exists and lists filenames that are present in `gpx/`.
 
-- [Leaflet 1.9](https://leafletjs.com/)
-- [Leaflet.heat](https://github.com/Leaflet/Leaflet.heat)
-- [OpenStreetMap](https://www.openstreetmap.org/) and other tile providers configured in `js/app.js`
+</details>
+
+<details>
+<summary><strong>“Failed (N):” in the header</strong></summary>
+
+- One or more manifest entries returned HTTP errors or invalid GPX. Check the browser **Network** tab and console.
+
+</details>
+
+<details>
+<summary><strong>Blank map or missing tiles</strong></summary>
+
+- Ensure the device has internet access (raster tiles load from OSM / CARTO / Esri).
+
+</details>
+
+<details>
+<summary><strong>Tests fail to run</strong></summary>
+
+- Use Node 18+. Run `npm install` so `jsdom` is present.
+
+</details>
+
+---
+
+## Contributing
+
+Issues and PRs are welcome. Keep changes focused; match existing style in `js/` and avoid drive-by refactors.
+
+---
 
 ## License
 
-Free to use and modify for personal use.
+Free to use and modify for **personal use**.
+
+---
 
 ## Credits
 
 Built for tracking travels across Cornwall and beyond.
+

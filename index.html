@@ -44,14 +44,13 @@
             <div class="header-content">
                 <div class="header-left">
                     <div class="hero-kicker">GPX Travel Atlas</div>
-                    <h1>Turn raw GPX files into a polished, immersive travel map.</h1>
-                    <p class="hero-copy">
-                        Explore journeys in path or heatmap mode, jump across saved regions, and filter your archive down to the moments you want to relive.
-                    </p>
+                    <h1>Travel Map</h1>
                     <div class="stats" id="stats">
                         <span id="trackCount" class="hero-status">Loading tracks...</span>
                         <span id="extraStats" class="stats-extra" aria-live="polite"></span>
                     </div>
+                </div>
+                <div class="header-right">
                     <div class="hero-metrics" aria-label="Travel overview">
                         <article class="metric-card">
                             <span class="metric-label">Tracks</span>
@@ -66,121 +65,315 @@
                             <strong id="metricTimespan" class="metric-value">No date data</strong>
                         </article>
                     </div>
-                </div>
-                <div class="header-right">
-                    <div class="hero-panel">
-                        <div class="hero-panel-label">Current setup</div>
-                        <div class="hero-panel-value">
-                            <span id="activeViewLabel">Paths</span>
-                            <span class="hero-panel-separator">/</span>
-                            <span id="activeMapStyleLabel">Standard</span>
+                    <div class="header-tabs-row">
+                        <div class="drawer-tabs header-tabs" role="tablist" aria-label="Drawer sections">
+                            <button type="button" class="drawer-tab active" data-tab="controls" role="tab" aria-selected="true">Controls</button>
+                            <button type="button" class="drawer-tab" data-tab="tracks" role="tab" aria-selected="false">Tracks</button>
+                            <button type="button" class="drawer-tab" data-tab="stats" role="tab" aria-selected="false">Stats</button>
                         </div>
-                        <p class="hero-panel-copy">Use the control deck to switch map moods, isolate years, and jump to favorite regions.</p>
+                        <button type="button" id="settingsOpenBtn" class="settings-open-btn" aria-haspopup="dialog" aria-controls="settingsDialog" title="App settings">Settings</button>
                     </div>
-                    <button type="button" id="menuToggle" class="menu-toggle" aria-expanded="true"
-                            aria-controls="controls" aria-label="Toggle map options panel">
-                        <span class="menu-icon" aria-hidden="true">☰</span>
-                        <span class="menu-label">Control Deck</span>
-                    </button>
+                    <aside id="controlDrawer" class="control-drawer" aria-label="Map controls and tracks">
+                        <section class="drawer-panel active" data-panel="controls" role="tabpanel" aria-label="Controls">
+                            <div class="controls-wrapper">
+                                <div class="controls" id="controls">
+                                    <div class="control-group control-card">
+                                        <div class="control-heading">
+                                            <span class="control-eyebrow">Display</span>
+                                            <label>View mode</label>
+                                        </div>
+                                        <div class="button-group" role="group" aria-label="View mode">
+                                            <button type="button" id="pathView" class="btn active" aria-pressed="true">Paths</button>
+                                            <button type="button" id="heatmapView" class="btn" aria-pressed="false">Heatmap</button>
+                                        </div>
+                                    </div>
+
+                                    <div class="control-group control-card">
+                                        <div class="control-heading">
+                                            <span class="control-eyebrow">Basemap</span>
+                                            <label>Map style</label>
+                                        </div>
+                                        <div class="button-group" role="group" aria-label="Map style">
+                                            <button type="button" class="btn map-style-btn active" data-style="standard" aria-pressed="true">Standard</button>
+                                            <button type="button" class="btn map-style-btn" data-style="bw" aria-pressed="false">Monochrome</button>
+                                            <button type="button" class="btn map-style-btn" data-style="satellite" aria-pressed="false">Satellite</button>
+                                        </div>
+                                    </div>
+
+                                    <div class="control-group control-card">
+                                        <div class="control-heading">
+                                            <span class="control-eyebrow">Archive</span>
+                                            <label for="yearFilter">Filter by year</label>
+                                        </div>
+                                        <select id="yearFilter" class="select-control" disabled aria-label="Filter tracks by year">
+                                            <option value="all">All years</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="control-group control-card control-card-wide">
+                                        <div class="control-heading">
+                                            <span class="control-eyebrow">Navigate</span>
+                                            <label>Quick zoom</label>
+                                        </div>
+                                        <div class="button-group" role="group" aria-label="Quick zoom regions">
+                                            <button type="button" class="btn location-btn" data-location="world">World</button>
+                                            <button type="button" class="btn location-btn" data-location="europe">Europe</button>
+                                            <button type="button" class="btn location-btn" data-location="uk">UK</button>
+                                            <button type="button" class="btn location-btn" data-location="england">England</button>
+                                            <button type="button" class="btn location-btn" data-location="scotland">Scotland</button>
+                                            <button type="button" class="btn location-btn" data-location="wales">Wales</button>
+                                            <button type="button" class="btn location-btn" data-location="cornwall">Cornwall</button>
+                                        </div>
+                                    </div>
+
+                                    <div class="control-group control-card control-card-wide">
+                                        <div class="control-heading">
+                                            <span class="control-eyebrow">Auto-fit</span>
+                                            <label>Fit map to</label>
+                                        </div>
+                                        <div class="button-group" role="group" aria-label="Auto fit map">
+                                            <button type="button" class="btn autofit-btn" data-fit="visible">Visible tracks</button>
+                                            <button type="button" class="btn autofit-btn" data-fit="focused">Focused track</button>
+                                            <button type="button" class="btn autofit-btn" data-fit="uploaded">Uploaded tracks</button>
+                                        </div>
+                                    </div>
+
+                                    <div class="control-group control-card control-card-wide">
+                                        <div class="control-heading">
+                                            <span class="control-eyebrow">Styling</span>
+                                            <label>Track appearance</label>
+                                        </div>
+                                        <div class="style-control">
+                                            <div class="style-control-header">
+                                                <span>Line width</span>
+                                                <strong id="lineWidthValue">3 px</strong>
+                                            </div>
+                                            <input id="lineWidth" type="range" min="2" max="8" step="1" value="3">
+                                        </div>
+                                        <div class="style-control">
+                                            <div class="style-control-header">
+                                                <span>Line opacity</span>
+                                                <strong id="lineOpacityValue">80%</strong>
+                                            </div>
+                                            <input id="lineOpacity" type="range" min="0.2" max="1" step="0.05" value="0.8">
+                                        </div>
+                                        <label class="toggle-label">
+                                            <input type="checkbox" id="dashedRoutes">
+                                            <span>Dashed routes</span>
+                                        </label>
+                                        <label class="toggle-label">
+                                            <input type="checkbox" id="showWaypoints" checked>
+                                            <span>Show waypoints</span>
+                                        </label>
+                                    </div>
+
+                                    <div class="control-group control-card control-toggle-card">
+                                        <div class="control-heading">
+                                            <span class="control-eyebrow">Visibility</span>
+                                            <label for="toggleTracks">Track layer</label>
+                                        </div>
+                                        <label class="toggle-label">
+                                            <input type="checkbox" id="toggleTracks" checked>
+                                            <span>Show all tracks</span>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="drawer-panel" data-panel="tracks" role="tabpanel" aria-label="Tracks">
+                            <aside id="trackSidebar" class="track-sidebar" aria-label="Tracks list">
+                                <div class="sidebar-header">
+                                    <div>
+                                        <p class="sidebar-kicker">Collection</p>
+                                        <h2 class="sidebar-heading">Tracks</h2>
+                                    </div>
+                                    <div id="trackSummaryCount" class="sidebar-count">0 shown</div>
+                                </div>
+                                <div class="upload-panel">
+                                    <div class="upload-copy">
+                                        <strong>Add GPX files</strong>
+                                        <span>Import one or more local tracks without editing the manifest.</span>
+                                    </div>
+                                    <label class="upload-button" for="trackUpload">Choose GPX files</label>
+                                    <input id="trackUpload" class="upload-input" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" multiple>
+                                    <p id="uploadStatus" class="upload-status" aria-live="polite">No local uploads yet.</p>
+                                </div>
+                                <label class="search-shell" for="trackSearch">
+                                    <span class="search-icon" aria-hidden="true">⌕</span>
+                                    <input id="trackSearch" type="search" placeholder="Search tracks or filenames" autocomplete="off">
+                                </label>
+                                <p id="trackListSummary" class="sidebar-summary">Preparing your archive...</p>
+                                <ul id="trackList" class="track-list"></ul>
+                            </aside>
+                        </section>
+
+                        <section class="drawer-panel" data-panel="stats" role="tabpanel" aria-label="Journey stats">
+                            <div class="stats-sidebar">
+                                <div class="sidebar-header">
+                                    <div>
+                                        <p class="sidebar-kicker">Overview</p>
+                                        <h2 class="sidebar-heading">Journey Stats</h2>
+                                    </div>
+                                </div>
+                                <div class="stats-grid">
+                                    <article class="stats-card">
+                                        <span class="stats-card-label">Tracks</span>
+                                        <strong id="statsTotalTracks" class="stats-card-value">0</strong>
+                                    </article>
+                                    <article class="stats-card">
+                                        <span class="stats-card-label">Distance</span>
+                                        <strong id="statsTotalDistance" class="stats-card-value">0 km</strong>
+                                    </article>
+                                    <article class="stats-card">
+                                        <span class="stats-card-label">Timespan</span>
+                                        <strong id="statsTimespan" class="stats-card-value">No date data</strong>
+                                    </article>
+                                    <article class="stats-card">
+                                        <span class="stats-card-label">Waypoints</span>
+                                        <strong id="statsWaypointCount" class="stats-card-value">0</strong>
+                                    </article>
+                                    <article class="stats-card">
+                                        <span class="stats-card-label">Elevation gain</span>
+                                        <strong id="statsAscent" class="stats-card-value">—</strong>
+                                    </article>
+                                    <article class="stats-card">
+                                        <span class="stats-card-label">Highest point</span>
+                                        <strong id="statsHighestPoint" class="stats-card-value">—</strong>
+                                    </article>
+                                </div>
+                                <div class="stats-detail-list">
+                                    <div class="stats-detail-row"><span>Visible tracks</span><strong id="statsVisibleTracks">0</strong></div>
+                                    <div class="stats-detail-row"><span>Uploaded tracks</span><strong id="statsUploadedTracks">0</strong></div>
+                                    <div class="stats-detail-row"><span>Segments</span><strong id="statsSegmentCount">0</strong></div>
+                                    <div class="stats-detail-row"><span>Track points</span><strong id="statsPointCount">0</strong></div>
+                                    <div class="stats-detail-row"><span>Moving time</span><strong id="statsMovingTime">—</strong></div>
+                                    <div class="stats-detail-row"><span>Average speed</span><strong id="statsAverageSpeed">—</strong></div>
+                                    <div class="stats-detail-row"><span>Average track length</span><strong id="statsAverageDistance">0 km</strong></div>
+                                    <div class="stats-detail-row"><span>Longest track</span><strong id="statsLongestTrack">None yet</strong></div>
+                                    <div class="stats-detail-row"><span>Busiest year</span><strong id="statsBusiestYear">—</strong></div>
+                                    <div class="stats-detail-row"><span>Date range</span><strong id="statsDateRange">No date data</strong></div>
+                                </div>
+                            </div>
+                        </section>
+                    </aside>
                 </div>
             </div>
         </header>
 
-        <div class="controls-wrapper">
-            <div class="controls" id="controls">
-                <div class="control-group control-card">
-                    <div class="control-heading">
-                        <span class="control-eyebrow">Display</span>
-                        <label>View mode</label>
-                    </div>
-                    <div class="button-group" role="group" aria-label="View mode">
-                        <button type="button" id="pathView" class="btn active" aria-pressed="true">Paths</button>
-                        <button type="button" id="heatmapView" class="btn" aria-pressed="false">Heatmap</button>
-                    </div>
-                </div>
-
-                <div class="control-group control-card">
-                    <div class="control-heading">
-                        <span class="control-eyebrow">Basemap</span>
-                        <label>Map style</label>
-                    </div>
-                    <div class="button-group" role="group" aria-label="Map style">
-                        <button type="button" class="btn map-style-btn active" data-style="standard" aria-pressed="true">Standard</button>
-                        <button type="button" class="btn map-style-btn" data-style="bw" aria-pressed="false">Monochrome</button>
-                        <button type="button" class="btn map-style-btn" data-style="satellite" aria-pressed="false">Satellite</button>
-                    </div>
-                </div>
-
-                <div class="control-group control-card">
-                    <div class="control-heading">
-                        <span class="control-eyebrow">Archive</span>
-                        <label for="yearFilter">Filter by year</label>
-                    </div>
-                    <select id="yearFilter" class="select-control" disabled aria-label="Filter tracks by year">
-                        <option value="all">All years</option>
-                    </select>
-                </div>
-
-                <div class="control-group control-card control-card-wide">
-                    <div class="control-heading">
-                        <span class="control-eyebrow">Navigate</span>
-                        <label>Quick zoom</label>
-                    </div>
-                    <div class="button-group" role="group" aria-label="Quick zoom regions">
-                        <button type="button" class="btn location-btn" data-location="world">World</button>
-                        <button type="button" class="btn location-btn" data-location="europe">Europe</button>
-                        <button type="button" class="btn location-btn" data-location="uk">UK</button>
-                        <button type="button" class="btn location-btn" data-location="england">England</button>
-                        <button type="button" class="btn location-btn" data-location="scotland">Scotland</button>
-                        <button type="button" class="btn location-btn" data-location="wales">Wales</button>
-                        <button type="button" class="btn location-btn" data-location="cornwall">Cornwall</button>
-                    </div>
-                </div>
-
-                <div class="control-group control-card control-toggle-card">
-                    <div class="control-heading">
-                        <span class="control-eyebrow">Visibility</span>
-                        <label for="toggleTracks">Track layer</label>
-                    </div>
-                    <label class="toggle-label">
-                        <input type="checkbox" id="toggleTracks" checked>
-                        <span>Show all tracks</span>
-                    </label>
-                </div>
-            </div>
-        </div>
-
         <main class="main-row">
-            <aside id="trackSidebar" class="track-sidebar" aria-label="Tracks list">
-                <div class="sidebar-header">
-                    <div>
-                        <p class="sidebar-kicker">Collection</p>
-                        <h2 class="sidebar-heading">Tracks</h2>
-                    </div>
-                    <div id="trackSummaryCount" class="sidebar-count">0 visible</div>
-                </div>
-                <label class="search-shell" for="trackSearch">
-                    <span class="search-icon" aria-hidden="true">⌕</span>
-                    <input id="trackSearch" type="search" placeholder="Search tracks or filenames" autocomplete="off">
-                </label>
-                <p id="trackListSummary" class="sidebar-summary">Preparing your archive...</p>
-                <ul id="trackList" class="track-list"></ul>
-            </aside>
             <section class="map-panel" aria-label="Map workspace">
                 <div class="map-panel-topbar">
-                    <div>
-                        <p class="map-kicker">Explorer</p>
-                        <h2>Interactive map</h2>
-                    </div>
-                    <div class="map-badges" aria-label="Map state">
-                        <span id="mapStateBadge" class="map-badge">Paths mode</span>
-                        <span id="yearStateBadge" class="map-badge map-badge-muted">All years</span>
+                    <div class="map-topbar-right">
+                        <div class="map-badges" aria-label="Map state">
+                            <span id="mapStateBadge" class="map-badge">Paths mode</span>
+                            <span id="yearStateBadge" class="map-badge map-badge-muted">All years</span>
+                        </div>
                     </div>
                 </div>
-                <div id="map" role="application" aria-label="Interactive map"></div>
+                <div class="workspace-shell">
+                    <div id="dropZone" class="drop-zone" hidden>
+                        <div class="drop-zone-card">
+                            <strong>Drop GPX files to import</strong>
+                            <span>They’ll be added to the map and remembered on this device.</span>
+                        </div>
+                    </div>
+                    <aside id="focusPanel" class="focus-panel" hidden>
+                        <p class="focus-kicker">Focus mode</p>
+                        <h3 id="focusTitle">Track</h3>
+                        <p id="focusSummary" class="focus-summary">Select a track to spotlight it.</p>
+                        <div class="focus-chips">
+                            <span id="focusDistance" class="track-chip">0 km</span>
+                            <span id="focusElevation" class="track-chip">No elevation</span>
+                            <span id="focusSpeed" class="track-chip">—</span>
+                        </div>
+                        <div class="focus-actions">
+                            <button type="button" id="fitFocusedTrack" class="btn">Fit selected</button>
+                            <button type="button" id="clearFocus" class="btn">Clear focus</button>
+                        </div>
+                    </aside>
+                    <div id="map" role="application" aria-label="Interactive map"></div>
+                </div>
             </section>
         </main>
     </div>
+
+    <dialog id="settingsDialog" class="settings-dialog" aria-labelledby="settingsDialogTitle">
+        <div class="settings-dialog-panel">
+            <header class="settings-dialog-header">
+                <h2 id="settingsDialogTitle" class="settings-dialog-title">Settings</h2>
+                <p class="settings-dialog-sub">Saved in this browser (localStorage). Units apply across the map, lists, and stats.</p>
+                <button type="button" class="settings-dialog-close" id="settingsCloseBtn" aria-label="Close settings">×</button>
+            </header>
+            <div class="settings-dialog-body">
+                <fieldset class="settings-fieldset">
+                    <legend>Units</legend>
+                    <label class="settings-field">
+                        <span>Speed</span>
+                        <select id="prefSpeedUnit" class="select-control settings-select" aria-label="Speed unit">
+                            <option value="kmh">km/h</option>
+                            <option value="mph">mph</option>
+                        </select>
+                    </label>
+                    <label class="settings-field">
+                        <span>Distance &amp; length</span>
+                        <select id="prefDistanceUnit" class="select-control settings-select" aria-label="Distance unit">
+                            <option value="metric">Metric (km, m)</option>
+                            <option value="imperial">Imperial (mi, ft)</option>
+                        </select>
+                    </label>
+                    <label class="settings-field">
+                        <span>Elevation</span>
+                        <select id="prefElevationUnit" class="select-control settings-select" aria-label="Elevation unit">
+                            <option value="m">Meters</option>
+                            <option value="ft">Feet</option>
+                        </select>
+                    </label>
+                </fieldset>
+                <fieldset class="settings-fieldset">
+                    <legend>Display</legend>
+                    <label class="settings-field">
+                        <span>Dates</span>
+                        <select id="prefDateFormat" class="select-control settings-select" aria-label="Date format">
+                            <option value="locale">Local format</option>
+                            <option value="iso">ISO (YYYY-MM-DD)</option>
+                        </select>
+                    </label>
+                    <label class="settings-field settings-field-inline">
+                        <input type="checkbox" id="prefReducedMotion">
+                        <span>Reduce motion (limits animations)</span>
+                    </label>
+                    <label class="settings-field settings-field-inline">
+                        <input type="checkbox" id="prefShowScaleBar" checked>
+                        <span>Show map scale bar</span>
+                    </label>
+                </fieldset>
+                <fieldset class="settings-fieldset">
+                    <legend>Heatmap</legend>
+                    <label class="settings-field">
+                        <span>Radius <strong id="prefHeatmapRadiusVal">15</strong></span>
+                        <input type="range" id="prefHeatmapRadius" min="8" max="32" step="1" value="15">
+                    </label>
+                    <label class="settings-field">
+                        <span>Blur <strong id="prefHeatmapBlurVal">20</strong></span>
+                        <input type="range" id="prefHeatmapBlur" min="8" max="36" step="1" value="20">
+                    </label>
+                    <label class="settings-field">
+                        <span>Max zoom <strong id="prefHeatmapMaxZoomVal">13</strong></span>
+                        <input type="range" id="prefHeatmapMaxZoom" min="10" max="18" step="1" value="13">
+                    </label>
+                </fieldset>
+                <fieldset class="settings-fieldset settings-fieldset-danger">
+                    <legend>Local data</legend>
+                    <p class="settings-hint">Uploaded GPX files only. Tracks from <code>gpx/manifest.json</code> are not removed.</p>
+                    <button type="button" class="btn btn-danger" id="clearUploadCacheBtn">Clear uploaded tracks cache</button>
+                </fieldset>
+            </div>
+            <footer class="settings-dialog-footer">
+                <button type="button" class="btn" id="settingsDoneBtn">Done</button>
+            </footer>
+        </div>
+    </dialog>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
             integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH"

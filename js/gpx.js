@@ -30,15 +30,19 @@ export function parseTrkptLike(pt) {
     const lon = parseFloat(pt.getAttribute('lon'));
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
     const timeEl = collectByLocalName(pt, 'time')[0];
+    const eleEl = collectByLocalName(pt, 'ele')[0];
     const raw = timeEl?.textContent?.trim();
     const t = raw ? Date.parse(raw) : NaN;
     const time = Number.isFinite(t) ? t : null;
-    return { lat, lng: lon, time };
+    const eleRaw = eleEl?.textContent?.trim();
+    const eleNum = eleRaw ? parseFloat(eleRaw) : NaN;
+    const ele = Number.isFinite(eleNum) ? eleNum : null;
+    return { lat, lng: lon, time, ele };
 }
 
 /**
  * @param {string} gpxText
- * @returns {{ error: string | null, segments: Array<Array<{ lat: number, lng: number, time: number | null }>>, waypoints: Array<{ lat: number, lng: number, name: string, ele: string }> }}
+ * @returns {{ error: string | null, segments: Array<Array<{ lat: number, lng: number, time: number | null, ele: number | null }>>, waypoints: Array<{ lat: number, lng: number, name: string, ele: string }> }}
  */
 export function parseGPX(gpxText) {
     const parser = new DOMParser();
@@ -47,7 +51,7 @@ export function parseGPX(gpxText) {
         return { error: 'Invalid GPX (XML parse error)', segments: [], waypoints: [] };
     }
 
-    /** @type {Array<Array<{ lat: number, lng: number, time: number | null }>>} */
+    /** @type {Array<Array<{ lat: number, lng: number, time: number | null, ele: number | null }>>} */
     const segments = [];
 
     const trksegs = collectByLocalName(xmlDoc.documentElement, 'trkseg');
@@ -105,28 +109,76 @@ export function haversineMeters(a, b) {
 }
 
 /**
- * @param {Array<Array<{ lat: number, lng: number, time: number | null }>>} segments
- * @returns {{ meters: number, timeStart: number | null, timeEnd: number | null }}
+ * @param {Array<Array<{ lat: number, lng: number, time: number | null, ele: number | null }>>} segments
+ * @returns {{
+ *   meters: number,
+ *   timeStart: number | null,
+ *   timeEnd: number | null,
+ *   ascent: number,
+ *   descent: number,
+ *   eleMin: number | null,
+ *   eleMax: number | null,
+ *   pointCount: number,
+ *   movingMs: number | null,
+ *   stoppedMs: number | null,
+ * }}
  */
 export function segmentStats(segments) {
     let meters = 0;
+    let ascent = 0;
+    let descent = 0;
+    let pointCount = 0;
+    let movingMs = 0;
+    let stoppedMs = 0;
+    let hasTimedPairs = false;
+    let eleMin = null;
+    let eleMax = null;
     /** @type {number[]} */
     const times = [];
     for (const seg of segments) {
         for (let i = 0; i < seg.length; i++) {
+            pointCount += 1;
             if (seg[i].time != null) times.push(seg[i].time);
+            if (seg[i].ele != null) {
+                eleMin = eleMin == null ? seg[i].ele : Math.min(eleMin, seg[i].ele);
+                eleMax = eleMax == null ? seg[i].ele : Math.max(eleMax, seg[i].ele);
+            }
             if (i > 0) {
-                meters += haversineMeters(
+                const legMeters = haversineMeters(
                     [seg[i - 1].lat, seg[i - 1].lng],
                     [seg[i].lat, seg[i].lng]
                 );
+                meters += legMeters;
+                if (seg[i - 1].ele != null && seg[i].ele != null) {
+                    const delta = seg[i].ele - seg[i - 1].ele;
+                    if (delta > 0) ascent += delta;
+                    if (delta < 0) descent += Math.abs(delta);
+                }
+                if (seg[i - 1].time != null && seg[i].time != null && seg[i].time >= seg[i - 1].time) {
+                    const dt = seg[i].time - seg[i - 1].time;
+                    hasTimedPairs = true;
+                    const speed = dt > 0 ? legMeters / (dt / 1000) : 0;
+                    if (speed >= 0.75) movingMs += dt;
+                    else stoppedMs += dt;
+                }
             }
         }
     }
     times.sort((a, b) => a - b);
     const timeStart = times.length ? times[0] : null;
     const timeEnd = times.length ? times[times.length - 1] : null;
-    return { meters, timeStart, timeEnd };
+    return {
+        meters,
+        timeStart,
+        timeEnd,
+        ascent,
+        descent,
+        eleMin,
+        eleMax,
+        pointCount,
+        movingMs: hasTimedPairs ? movingMs : null,
+        stoppedMs: hasTimedPairs ? stoppedMs : null,
+    };
 }
 
 /** @param {number} m */
@@ -144,6 +196,51 @@ export function formatDuration(ms) {
     if (h > 0) return `${h}h ${m}m`;
     if (m > 0) return `${m}m`;
     return `${s}s`;
+}
+
+/** @param {number} m @param {'metric' | 'imperial'} distanceUnit */
+export function formatDistanceWithUnit(m, distanceUnit) {
+    if (!Number.isFinite(m)) return '—';
+    if (distanceUnit === 'imperial') {
+        if (m <= 0) return '0 ft';
+        const mi = m / 1609.344;
+        if (mi >= 0.1) return `${mi >= 10 ? Math.round(mi) : mi.toFixed(1)} mi`;
+        return `${Math.round(m * 3.280839895)} ft`;
+    }
+    return formatDistance(m);
+}
+
+/** @param {'kmh' | 'mph'} speedUnit */
+export function formatSpeedWithUnit(meters, ms, speedUnit) {
+    if (!Number.isFinite(meters) || ms == null || ms <= 0) return '—';
+    const kmh = (meters / 1000) / (ms / 3600000);
+    if (speedUnit === 'mph') return `${(kmh * 0.6213711922).toFixed(1)} mph`;
+    return `${kmh.toFixed(1)} km/h`;
+}
+
+/** @param {'m' | 'ft'} elevUnit */
+export function formatElevationWithUnit(m, elevUnit) {
+    if (m == null || !Number.isFinite(m)) return '—';
+    if (elevUnit === 'ft') return `${Math.round(m * 3.280839895)} ft`;
+    return `${Math.round(m)} m`;
+}
+
+/**
+ * Parse GPX &lt;ele&gt; text to meters (number, optional comma decimal, optional ft/feet/' suffix).
+ * @param {string | undefined | null} raw
+ * @returns {number | null}
+ */
+export function parseElevationToMeters(raw) {
+    if (raw == null) return null;
+    const s = String(raw).trim();
+    if (!s) return null;
+    const lower = s.toLowerCase();
+    const inFeet = /\bft\b|\bfeet\b|'/.test(lower);
+    const match = s.match(/-?\d+(?:[.,]\d+)?(?:\s*[eE][+-]?\d+)?/);
+    if (!match) return null;
+    const n = parseFloat(match[0].replace(',', '.'));
+    if (!Number.isFinite(n)) return null;
+    return inFeet ? n * 0.3048 : n;
 }
 
 /**
